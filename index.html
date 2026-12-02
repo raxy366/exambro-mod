@@ -5,143 +5,363 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ExamBro - CBT Client</title>
     <style>
+        /* === RESET & BASE === */
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
         body { background-color: #f0f2f5; color: #333; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* === 1. SPLASH SCREEN === */
+        #screen-splash { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #1A3B66; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; transition: opacity 0.5s ease; }
+        .splash-logo { width: 120px; height: 120px; background: white; border-radius: 30px; display: flex; justify-content: center; align-items: center; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .splash-logo h1 { font-size: 40px; font-weight: 800; color: #1A3B66; font-style: italic; }
+        .splash-logo h1 span { color: #00e5ff; }
+        .splash-text { color: rgba(255,255,255,0.8); font-size: 14px; letter-spacing: 1px; }
+
+        /* === 2. LOADING SCREEN (Awal) === */
+        #screen-loading-start { display: none; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 100%; background: #f0f2f5; }
+        .spinner { width: 50px; height: 50px; border: 4px solid #ccc; border-top: 4px solid #1A3B66; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* === 3. LOGIN & SCAN SCREEN === */
+        #screen-login { display: none; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 100%; padding: 20px; background: #f0f2f5; }
+        .login-card { background: white; width: 100%; max-width: 350px; border-radius: 12px; padding: 30px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; }
+        .login-card img { width: 80px; margin-bottom: 15px; }
+        .login-card h2 { font-size: 20px; color: #1A3B66; margin-bottom: 5px; }
+        .login-card p { font-size: 13px; color: #777; margin-bottom: 25px; }
+        
+        .input-group { text-align: left; margin-bottom: 15px; }
+        .input-group label { display: block; font-size: 12px; color: #555; margin-bottom: 5px; font-weight: 600; }
+        .input-group input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; background: #fafafa; }
+        .input-group input:focus { border-color: #1A3B66; background: white; }
+
+        .btn-login { width: 100%; padding: 14px; background: #1A3B66; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 20px; }
+        
+        .divider { display: flex; align-items: center; text-align: center; margin-bottom: 20px; color: #aaa; font-size: 12px; }
+        .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #eee; }
+        .divider::before { margin-right: 10px; }
+        .divider::after { margin-left: 10px; }
+
+        .btn-scan { width: 100%; padding: 15px; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; box-shadow: 0 4px 10px rgba(40, 167, 69, 0.3); }
+
+        /* === 4. CAMERA SCANNER (GIMIK) === */
+        #screen-scanner { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 200; flex-direction: column; }
+        .scanner-header { padding: 20px; color: white; text-align: center; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); position: absolute; top: 0; width: 100%; z-index: 10; }
+        .scanner-header h3 { font-size: 18px; margin-bottom: 5px; }
+        .scanner-header p { font-size: 12px; color: #ccc; }
+        .camera-view { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; }
+        /* Simulasi kamera dengan background blur */
+        .camera-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80') center/cover; filter: blur(8px) brightness(0.5); }
+        .scan-box { width: 250px; height: 250px; border: 2px solid #28a745; border-radius: 20px; position: relative; z-index: 5; box-shadow: 0 0 0 4000px rgba(0,0,0,0.5); }
+        .scan-line { width: 100%; height: 2px; background: #28a745; position: absolute; top: 0; box-shadow: 0 0 10px #28a745; animation: scanAnim 2s linear infinite; }
+        @keyframes scanAnim { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }
+        .scanner-footer { padding: 30px 20px; background: #000; text-align: center; z-index: 10; }
+        .btn-cancel-scan { background: #333; color: white; border: none; padding: 12px 30px; border-radius: 20px; font-size: 14px; cursor: pointer; }
+
+        /* === 5. SCAN LOADING === */
+        #screen-scan-loading { display: none; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 100%; background: white; z-index: 300; position: absolute; top: 0; left: 0; }
+        .success-icon { width: 80px; height: 80px; background: #28a745; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-size: 40px; margin-bottom: 20px; animation: popIn 0.5s ease; }
+        @keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* === 6. HALAMAN UJIAN (SOAL) === */
+        #screen-exam { display: none; flex-direction: column; width: 100%; height: 100%; }
         .header { background: #1A3B66; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); z-index: 10; }
         .header-left h1 { font-size: 16px; font-weight: 600; margin-bottom: 2px; }
         .header-left p { font-size: 12px; opacity: 0.8; }
         .header-right { text-align: right; }
         .timer { font-size: 18px; font-weight: 700; font-family: monospace; color: #ffcc00; background: rgba(0,0,0,0.2); padding: 5px 10px; border-radius: 5px; }
-        .timer-label { font-size: 10px; opacity: 0.8; display: block; margin-bottom: 2px; }
-        .content { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 90px; }
+        .timer-label { font-size: 10px; opacity: 0.8; display: block; margin-bottom: 2px;}
+
+        .content { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 90px; background: #f0f2f5; }
         .soal-card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 15px; }
         .soal-header { display: flex; justify-content: space-between; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
         .soal-nomor { font-weight: 700; color: #1A3B66; font-size: 16px; }
         .soal-tipe { background: #e6f0fa; color: #1A3B66; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
         .soal-text { font-size: 15px; line-height: 1.6; margin-bottom: 20px; }
         .soal-image { width: 100%; height: 120px; background: #eee; border-radius: 8px; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 14px; border: 1px dashed #ccc; }
+
         .pilihan-group { display: flex; flex-direction: column; gap: 10px; }
         .pilihan-item { display: flex; align-items: center; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; transition: 0.2s; background: #fafafa; }
         .pilihan-item.selected { border-color: #1A3B66; background: #e6f0fa; }
+        .pilihan-item input[type="radio"] { display: none; }
         .pilihan-label { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; background: white; border: 1px solid #ccc; border-radius: 50%; margin-right: 15px; font-weight: 600; font-size: 12px; color: #666; }
         .pilihan-item.selected .pilihan-label { background: #1A3B66; color: white; border-color: #1A3B66; }
         .pilihan-text { font-size: 14px; flex: 1; }
+
         .footer-nav { position: absolute; bottom: 0; left: 0; width: 100%; background: white; border-top: 1px solid #ddd; display: flex; justify-content: space-between; padding: 15px 20px; padding-bottom: calc(15px + env(safe-area-inset-bottom)); z-index: 10; }
         .btn-nav { padding: 12px 25px; border-radius: 6px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; }
         .btn-prev { background: #f0f0f0; color: #333; }
         .btn-next { background: #1A3B66; color: white; }
+
+        /* === 7. GIMIK: FLOATING AI === */
         .floating-ai { position: fixed; bottom: 90px; right: 20px; width: 55px; height: 55px; background: linear-gradient(135deg, #00e5ff, #1A3B66); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-size: 22px; box-shadow: 0 4px 15px rgba(26, 59, 102, 0.4); cursor: pointer; z-index: 50; border: 2px solid white; animation: pulse 2s infinite; }
         @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(0, 229, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0); } }
+
         .ai-panel { position: fixed; bottom: -100%; left: 0; width: 100%; background: white; border-radius: 20px 20px 0 0; padding: 20px; box-shadow: 0 -5px 20px rgba(0,0,0,0.2); transition: bottom 0.3s ease; z-index: 60; }
         .ai-panel.open { bottom: 0; }
         .ai-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .ai-header h3 { font-size: 16px; color: #1A3B66; display: flex; align-items: center; gap: 8px; }
+        .ai-close { font-size: 20px; color: #999; cursor: pointer; }
         .ai-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .ai-btn { background: #f0f8ff; border: 1px solid #cce5ff; padding: 12px; border-radius: 8px; text-align: center; cursor: pointer; }
         .ai-btn:active { background: #e0f0ff; }
         .ai-btn .icon { font-size: 20px; margin-bottom: 5px; }
         .ai-btn .text { font-size: 11px; color: #333; font-weight: 600; }
         .ai-btn .status { font-size: 9px; color: #28a745; margin-top: 3px; }
+
         #fakeLoading { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 999; flex-direction: column; justify-content: center; align-items: center; color: white; }
         .cyber-spinner { width: 60px; height: 60px; border: 4px solid #1A3B66; border-top: 4px solid #00e5ff; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .fake-log { font-size: 12px; color: #00e5ff; font-family: monospace; margin-top: 10px; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <div class="header-left">
-            <h1>Ujian Akhir Semester</h1>
-            <p>Matematika - Kelas XII</p>
+
+    <!-- 1. SPLASH SCREEN -->
+    <div id="screen-splash">
+        <div class="splash-logo">
+            <h1>Exam<span>bro</span></h1>
         </div>
-        <div class="header-right">
-            <span class="timer-label">Sisa Waktu</span>
-            <div class="timer" id="timer">00:59:59</div>
-        </div>
+        <div class="splash-text">CBT Client for Android</div>
     </div>
-    <div class="content">
-        <div class="soal-card">
-            <div class="soal-header">
-                <span class="soal-nomor">Soal No. 1</span>
-                <span class="soal-tipe">Pilihan Ganda</span>
+
+    <!-- 2. LOADING START -->
+    <div id="screen-loading-start">
+        <div class="spinner"></div>
+        <p style="color: #777; font-size: 14px;">Memuat sistem keamanan...</p>
+    </div>
+
+    <!-- 3. LOGIN SCREEN -->
+    <div id="screen-login">
+        <div class="login-card">
+            <h2>Selamat Datang</h2>
+            <p>Silakan masuk untuk memulai ujian</p>
+            
+            <div class="input-group">
+                <label>Username / NISN</label>
+                <input type="text" placeholder="Masukkan NISN Anda">
             </div>
-            <div class="soal-text">
-                Tentukan hasil dari integral tentu berikut ini: <br><br>
-                <b>∫ (3x² + 2x) dx</b> dari batas 0 sampai 2.
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" placeholder="••••••••">
             </div>
-            <div class="soal-image">[ Gambar Ilustrasi Soal ]</div>
-            <div class="pilihan-group">
-                <label class="pilihan-item" onclick="pilihJawaban(this)">
-                    <input type="radio" name="soal1">
-                    <div class="pilihan-label">A</div>
-                    <div class="pilihan-text">10</div>
-                </label>
-                <label class="pilihan-item" onclick="pilihJawaban(this)">
-                    <input type="radio" name="soal1">
-                    <div class="pilihan-label">B</div>
-                    <div class="pilihan-text">12</div>
-                </label>
-                <label class="pilihan-item" onclick="pilihJawaban(this)">
-                    <input type="radio" name="soal1">
-                    <div class="pilihan-label">C</div>
-                    <div class="pilihan-text">14</div>
-                </label>
-                <label class="pilihan-item" onclick="pilihJawaban(this)">
-                    <input type="radio" name="soal1">
-                    <div class="pilihan-label">D</div>
-                    <div class="pilihan-text">16</div>
-                </label>
-            </div>
+            
+            <button class="btn-login" onclick="alert('Gunakan fitur Scan QR untuk masuk.')">Masuk Manual</button>
+            
+            <div class="divider">ATAU</div>
+            
+            <button class="btn-scan" onclick="startScanner()">
+                <span>📷</span> Scan QR Code Ujian
+            </button>
         </div>
     </div>
-    <div class="footer-nav">
-        <button class="btn-nav btn-prev" onclick="alert('Ini soal pertama.')">Sebelumnya</button>
-        <button class="btn-nav btn-next" onclick="alert('Menyimpan jawaban...')">Selanjutnya</button>
+
+    <!-- 4. SCANNER (GIMIK) -->
+    <div id="screen-scanner">
+        <div class="scanner-header">
+            <h3>Scan QR Code</h3>
+            <p>Arahkan kamera ke barcode ujian di papan tulis</p>
+        </div>
+        <div class="camera-view">
+            <div class="camera-bg"></div>
+            <div class="scan-box">
+                <div class="scan-line"></div>
+            </div>
+        </div>
+        <div class="scanner-footer">
+            <button class="btn-cancel-scan" onclick="cancelScanner()">Batal</button>
+        </div>
     </div>
+
+    <!-- 5. SCAN LOADING -->
+    <div id="screen-scan-loading">
+        <div class="success-icon">✓</div>
+        <h3 style="color: #1A3B66; font-size: 20px; margin-bottom: 10px;">QR Code Valid!</h3>
+        <p style="color: #777; font-size: 14px;">Mengunduh paket soal...</p>
+        <div class="spinner" style="margin-top: 20px; border-top-color: #28a745;"></div>
+    </div>
+
+    <!-- 6. HALAMAN UJIAN -->
+    <div id="screen-exam">
+        <div class="header">
+            <div class="header-left">
+                <h1>Ujian Akhir Semester</h1>
+                <p>Matematika - Kelas XII</p>
+            </div>
+            <div class="header-right">
+                <span class="timer-label">Sisa Waktu</span>
+                <div class="timer" id="timer">00:59:59</div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="soal-card">
+                <div class="soal-header">
+                    <span class="soal-nomor">Soal No. 1</span>
+                    <span class="soal-tipe">Pilihan Ganda</span>
+                </div>
+                <div class="soal-text">
+                    Tentukan hasil dari integral tentu berikut ini: <br><br>
+                    <b>∫ (3x² + 2x) dx</b> dari batas 0 sampai 2.
+                </div>
+                <div class="soal-image">[ Gambar Ilustrasi Soal ]</div>
+
+                <div class="pilihan-group">
+                    <label class="pilihan-item" onclick="pilihJawaban(this)">
+                        <input type="radio" name="soal1">
+                        <div class="pilihan-label">A</div>
+                        <div class="pilihan-text">10</div>
+                    </label>
+                    <label class="pilihan-item" onclick="pilihJawaban(this)">
+                        <input type="radio" name="soal1">
+                        <div class="pilihan-label">B</div>
+                        <div class="pilihan-text">12</div>
+                    </label>
+                    <label class="pilihan-item" onclick="pilihJawaban(this)">
+                        <input type="radio" name="soal1">
+                        <div class="pilihan-label">C</div>
+                        <div class="pilihan-text">14</div>
+                    </label>
+                    <label class="pilihan-item" onclick="pilihJawaban(this)">
+                        <input type="radio" name="soal1">
+                        <div class="pilihan-label">D</div>
+                        <div class="pilihan-text">16</div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-nav">
+            <button class="btn-nav btn-prev" onclick="alert('Ini soal pertama.')">Sebelumnya</button>
+            <button class="btn-nav btn-next" onclick="alert('Menyimpan jawaban...')">Selanjutnya</button>
+        </div>
+    </div>
+
+    <!-- FLOATING AI & PANEL (GIMIK) -->
     <div class="floating-ai" onclick="toggleAiPanel()">🤖</div>
     <div class="ai-panel" id="aiPanel">
         <div class="ai-header">
             <h3>✨ AI Super Assistant</h3>
             <span class="ai-close" onclick="toggleAiPanel()">✕</span>
         </div>
+        <p style="font-size: 12px; color: #666; margin-bottom: 15px;">Fitur eksklusif. Bypass sistem keamanan ujian secara otomatis.</p>
         <div class="ai-tools">
             <div class="ai-btn" onclick="fakeAiAction('Anti-Deteksi')">
                 <div class="icon">🛡️</div>
                 <div class="text">Anti-Deteksi</div>
+                <div class="status">Aktif</div>
+            </div>
+            <div class="ai-btn" onclick="fakeAiAction('Bypass Tab')">
+                <div class="icon">🔄</div>
+                <div class="text">Bypass Tab</div>
+                <div class="status">Aktif</div>
+            </div>
+            <div class="ai-btn" onclick="fakeAiAction('Cari Jawaban')">
+                <div class="icon">🔍</div>
+                <div class="text">Cari Jawaban</div>
+                <div class="status">Siap</div>
+            </div>
+            <div class="ai-btn" onclick="fakeAiAction('Sembunyikan Layar')">
+                <div class="icon">👁️</div>
+                <div class="text">Sembunyikan</div>
+                <div class="status">Siap</div>
             </div>
         </div>
     </div>
+
     <div id="fakeLoading">
         <div class="cyber-spinner"></div>
-        <h3 id="fakeLoadingText">Memproses...</h3>
-        <div class="fake-log" id="fakeLog">> Menghubungkan...</div>
+        <h3 id="fakeLoadingText" style="font-size: 18px; margin-bottom: 10px;">Memproses...</h3>
+        <div class="fake-log" id="fakeLog">> Menghubungkan ke server AI...</div>
     </div>
+
     <script>
+        // === LOGIKA ALUR APLIKASI ===
+
+        // 1. Splash -> Loading -> Login
+        window.onload = function() {
+            setTimeout(() => {
+                document.getElementById('screen-splash').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('screen-splash').style.display = 'none';
+                    document.getElementById('screen-loading-start').style.display = 'flex';
+                    
+                    // Loading 2.5 detik
+                    setTimeout(() => {
+                        document.getElementById('screen-loading-start').style.display = 'none';
+                        document.getElementById('screen-login').style.display = 'flex';
+                    }, 2500);
+                }, 500);
+            }, 2000);
+        };
+
+        // 2. Logika Scanner
+        function startScanner() {
+            document.getElementById('screen-login').style.display = 'none';
+            document.getElementById('screen-scanner').style.display = 'flex';
+            
+            // Simulasi kamera mendeteksi QR setelah 3 detik
+            setTimeout(() => {
+                // Sembunyikan scanner, munculin loading sukses
+                document.getElementById('screen-scanner').style.display = 'none';
+                document.getElementById('screen-scan-loading').style.display = 'flex';
+                
+                // Loading sukses 2 detik, masuk ujian
+                setTimeout(() => {
+                    document.getElementById('screen-scan-loading').style.display = 'none';
+                    document.getElementById('screen-exam').style.display = 'flex';
+                    startTimer(); // Mulai timer
+                }, 2000);
+                
+            }, 3500); // 3.5 detik simulasi scan
+        }
+
+        function cancelScanner() {
+            document.getElementById('screen-scanner').style.display = 'none';
+            document.getElementById('screen-login').style.display = 'flex';
+        }
+
+        // 3. Logika Ujian (Timer & Jawaban)
         let timeLeft = 3599; 
         const timerElement = document.getElementById('timer');
-        const countdown = setInterval(() => {
-            if (timeLeft <= 0) { clearInterval(countdown); timerElement.innerText = "00:00:00"; return; }
-            timeLeft--;
-            let h = Math.floor(timeLeft / 3600);
-            let m = Math.floor((timeLeft % 3600) / 60);
-            let s = timeLeft % 60;
-            timerElement.innerText = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-        }, 1000);
+        function startTimer() {
+            const countdown = setInterval(() => {
+                if (timeLeft <= 0) { clearInterval(countdown); timerElement.innerText = "00:00:00"; return; }
+                timeLeft--;
+                let h = Math.floor(timeLeft / 3600);
+                let m = Math.floor((timeLeft % 3600) / 60);
+                let s = timeLeft % 60;
+                timerElement.innerText = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
         function pilihJawaban(element) {
             const options = document.querySelectorAll('.pilihan-item');
             options.forEach(opt => opt.classList.remove('selected'));
             element.classList.add('selected');
         }
-        function toggleAiPanel() { document.getElementById('aiPanel').classList.toggle('open'); }
+
+        // 4. Logika Gimik AI
+        function toggleAiPanel() {
+            document.getElementById('aiPanel').classList.toggle('open');
+        }
+
         function fakeAiAction(actionName) {
             toggleAiPanel();
             const loading = document.getElementById('fakeLoading');
-            document.getElementById('fakeLoadingText').innerText = `Mengaktifkan ${actionName}...`;
-            document.getElementById('fakeLog').innerText = "> Membaca sistem...";
+            const loadingText = document.getElementById('fakeLoadingText');
+            const fakeLog = document.getElementById('fakeLog');
+            
             loading.style.display = 'flex';
-            setTimeout(() => {
-                loading.style.display = 'none';
-                alert(`Sistem ${actionName} Aktif.`);
-            }, 2000);
+            loadingText.innerText = `Mengaktifkan ${actionName}...`;
+            fakeLog.innerText = "> Membaca sistem keamanan target...";
+
+            setTimeout(() => { fakeLog.innerText = "> Bypass firewall sekolah... [OK]"; }, 1000);
+            setTimeout(() => { fakeLog.innerText = "> Menyembunyikan proses background... [OK]"; }, 2000);
+            setTimeout(() => { 
+                fakeLog.innerText = `> ${actionName} Berhasil Diaktifkan!`;
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    alert(`Sistem ${actionName} Aktif. Anda aman dari pengawasan guru.`);
+                }, 1000);
+            }, 3000);
         }
     </script>
 </body>
